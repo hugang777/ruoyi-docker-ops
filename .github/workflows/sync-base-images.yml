@@ -1,0 +1,24 @@
+name: 搬运基础镜像到阿里云ACR
+
+on:
+  workflow_dispatch: # 允许在网页点按钮手动触发
+
+jobs:
+  sync-images:
+    runs-on: ubuntu-latest # 白嫖一台海外免费 Ubuntu
+    steps:
+      - name: 登录阿里云 ACR
+        run: |
+          echo "${{ secrets.ACR_PASSWORD }}" | docker login --username="${{ secrets.ACR_USERNAME }}" --password-stdin crpi-tpt7l2gad85rkpx6.cn-beijing.personal.cr.aliyuncs.com
+
+      - name: 搬运 mysql、redis、nginx 镜像
+        env:
+          REGISTRY: crpi-tpt7l2gad85rkpx6.cn-beijing.personal.cr.aliyuncs.com
+          NS: ${{ secrets.ACR_NAMESPACE }}
+        run: |
+          for IMG in "mysql:8.4" "redis:7.4" "nginx:1.27"; do
+            echo ">>> 正在搬运 $IMG ..."
+            docker pull "$IMG"
+            docker tag "$IMG" "$REGISTRY/$NS/$IMG"
+            docker push "$REGISTRY/$NS/$IMG"
+          done
