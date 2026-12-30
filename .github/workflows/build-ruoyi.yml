@@ -1,0 +1,62 @@
+name: 构建并推送 RuoYi 前后端镜像到 ACR
+
+on:
+  workflow_dispatch:
+
+env:
+  REGISTRY: crpi-tpt7l2gad85rkpx6.cn-beijing.personal.cr.aliyuncs.com
+
+jobs:
+  build-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取运维仓库（获取 backend/Dockerfile）
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '8'
+
+      - name: 克隆 RuoYi-Vue 并用 Maven 编译打包
+        run: |
+          git clone --depth 1 https://github.com/yangzongzhuan/RuoYi-Vue.git /tmp/RuoYi-Vue
+          cd /tmp/RuoYi-Vue
+          mvn clean package -DskipTests
+          cp ruoyi-admin/target/ruoyi-admin.jar "$GITHUB_WORKSPACE/backend/ruoyi-admin.jar"
+
+      - name: 登录阿里云 ACR 并构建推送后端镜像
+        env:
+          NS: ${{ secrets.ACR_NAMESPACE }}
+        run: |
+          echo "${{ secrets.ACR_PASSWORD }}" | docker login --username="${{ secrets.ACR_USERNAME }}" --password-stdin "$REGISTRY"
+          docker build -t "$REGISTRY/$NS/ruoyi-backend:v1" ./backend
+          docker push "$REGISTRY/$NS/ruoyi-backend:v1"
+
+  build-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 拉取运维仓库（获取 frontend/Dockerfile 和 default.conf）
+        uses: actions/checkout@v4
+
+      - name: 安装 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 克隆 RuoYi-Vue3 并构建 dist 静态文件
+        run: |
+          git clone --depth 1 https://github.com/yangzongzhuan/RuoYi-Vue3.git /tmp/RuoYi-Vue3
+          cd /tmp/RuoYi-Vue3
+          npm install --legacy-peer-deps
+          npm run build:prod
+          cp -r dist "$GITHUB_WORKSPACE/frontend/dist"
+
+      - name: 登录阿里云 ACR 并构建推送前端镜像
+        env:
+          NS: ${{ secrets.ACR_NAMESPACE }}
+        run: |
+          echo "${{ secrets.ACR_PASSWORD }}" | docker login --username="${{ secrets.ACR_USERNAME }}" --password-stdin "$REGISTRY"
+          docker build -t "$REGISTRY/$NS/ruoyi-frontend:v1" ./frontend
+          docker push "$REGISTRY/$NS/ruoyi-frontend:v1"
