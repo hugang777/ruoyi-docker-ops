@@ -1,4 +1,4 @@
-FROM eclipse-temurin:8-jre
+FROM eclipse-temurin:17-jre
 
 ENV TZ=Asia/Shanghai
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
