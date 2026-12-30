@@ -13,11 +13,11 @@ jobs:
       - name: 拉取运维仓库（获取 backend/Dockerfile）
         uses: actions/checkout@v4
 
-      - name: 安装 JDK 8
+      - name: 安装 JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '8'
+          java-version: '17'
 
       - name: 克隆 RuoYi-Vue 并用 Maven 编译打包
         run: |
